@@ -7,9 +7,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const BUCKET = 'gallery-photos';
 const $ = (selector) => document.querySelector(selector);
 const nodo = $('#mapa-mundo');
-let mapa;
+let mapa = null;
 let fotos = [];
-let usuario = null;\nlet esAdministrador = false;
+let usuario = null;
+let esAdministrador = false;
 
 function urlFoto(path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -17,7 +18,10 @@ function urlFoto(path) {
 
 function crearMapa() {
   if (!nodo || mapa) return;
-  mapa = L.map(nodo, { center: [20, 0], zoom: 2, minZoom: 2, maxZoom: 18, worldCopyJump: true, scrollWheelZoom: false });
+  mapa = L.map(nodo, {
+    center: [20, 0], zoom: 2, minZoom: 2, maxZoom: 18,
+    worldCopyJump: true, scrollWheelZoom: false
+  });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -27,25 +31,32 @@ function crearMapa() {
 function pintarMapa() {
   crearMapa();
   if (!mapa) return;
-  mapa.eachLayer(layer => { if (layer instanceof L.Marker) mapa.removeLayer(layer); });
+  mapa.eachLayer(layer => {
+    if (layer instanceof L.Marker) mapa.removeLayer(layer);
+  });
   const vacio = $('#mapa-vacio');
   fotos.forEach(foto => {
-    if (!Number.isFinite(Number(foto.latitude)) || !Number.isFinite(Number(foto.longitude))) return;
-    const marcador = L.marker([foto.latitude, foto.longitude]).addTo(mapa);
+    const lat = Number(foto.latitude);
+    const lng = Number(foto.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const marcador = L.marker([lat, lng]).addTo(mapa);
     const contenido = document.createElement('div');
     const titulo = document.createElement('strong');
     titulo.textContent = foto.title;
     const lugar = document.createElement('p');
     lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ');
-    const imagen = document.createElement('img');
-    imagen.src = urlFoto(foto.storage_path);
-    imagen.alt = foto.alt_text || foto.title;
-    imagen.loading = 'lazy';
-    imagen.style.cssText = 'display:block;width:190px;max-height:130px;object-fit:cover;border-radius:8px;margin-top:8px';
-    contenido.append(titulo, lugar, imagen);
+    contenido.append(titulo, lugar);
+    if (foto.is_published) {
+      const imagen = document.createElement('img');
+      imagen.src = urlFoto(foto.storage_path);
+      imagen.alt = foto.alt_text || foto.title;
+      imagen.loading = 'lazy';
+      imagen.style.cssText = 'display:block;width:190px;max-height:130px;object-fit:cover;border-radius:8px;margin-top:8px';
+      contenido.append(imagen);
+    }
     marcador.bindPopup(contenido);
   });
-  if (vacio) vacio.hidden = fotos.length > 0;
+  if (vacio) vacio.hidden = fotos.some(f => f.is_published);
   requestAnimationFrame(() => mapa.invalidateSize());
 }
 
@@ -56,18 +67,29 @@ function mensaje(texto, error = false) {
   el.dataset.error = error ? 'true' : 'false';
 }
 
-function escapar(texto) {
-  return String(texto ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
 function renderPanel() {
   const acceso = $('#galeria-acceso');
   const panel = $('#galeria-panel');
   const sesion = $('#galeria-sesion');
   if (!acceso || !panel) return;
-  acceso.hidden = Boolean(usuario);
-  panel.hidden = !usuario;
+  acceso.hidden = esAdministrador;
+  panel.hidden = !esAdministrador;
   if (sesion) sesion.textContent = usuario?.email || '';
+}
+
+async function verificarAdministrador(user) {
+  if (!user) {
+    esAdministrador = false;
+    return false;
+  }
+  const { data, error } = await supabase
+    .from('gallery_admins')
+    .select('user_id')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) throw error;
+  esAdministrador = Boolean(data);
+  return esAdministrador;
 }
 
 function renderLista() {
@@ -85,14 +107,17 @@ function renderLista() {
     const titulo = document.createElement('strong');
     titulo.textContent = foto.title;
     const lugar = document.createElement('p');
-    lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ') + (foto.is_published ? ' · Publicada' : ' · Borrador');
+    lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ') +
+      (foto.is_published ? ' · Publicada' : ' · Borrador');
     const acciones = document.createElement('div');
     acciones.className = 'galeria-acciones';
     const editar = document.createElement('button');
-    editar.type = 'button'; editar.textContent = 'Editar';
+    editar.type = 'button';
+    editar.textContent = 'Editar';
     editar.addEventListener('click', () => cargarEdicion(foto));
     const borrar = document.createElement('button');
-    borrar.type = 'button'; borrar.textContent = 'Eliminar';
+    borrar.type = 'button';
+    borrar.textContent = 'Eliminar';
     borrar.addEventListener('click', () => eliminarFoto(foto));
     acciones.append(editar, borrar);
     info.append(titulo, lugar, acciones);
@@ -125,8 +150,9 @@ function limpiarFormulario() {
   $('#foto-cancelar').hidden = true;
 }
 
-async function verificarAdministrador(user) {\n  if (!user) { esAdministrador = false; return false; }\n  const { data, error } = await supabase.from('gallery_admins').select('user_id').eq('user_id', user.id).maybeSingle();\n  if (error) throw error;\n  esAdministrador = Boolean(data);\n  return esAdministrador;\n}\n\nasync function cargarFotos() {
-  const { data, error } = await supabase.from('gallery_photos')
+async function cargarFotos() {
+  const { data, error } = await supabase
+    .from('gallery_photos')
     .select('id,title,description,city,country,latitude,longitude,taken_at,storage_path,alt_text,is_published,created_at')
     .order('taken_at', { ascending: false, nullsFirst: false });
   if (error) throw error;
@@ -147,11 +173,11 @@ async function eliminarFoto(foto) {
 
 async function guardarFoto(event) {
   event.preventDefault();
-  const form = event.currentTarget;
   const id = $('#foto-id').value;
   const archivo = $('#foto-archivo').files[0];
   if (!id && !archivo) return mensaje('Selecciona una fotografía.', true);
-  if (archivo && (!['image/jpeg','image/png','image/webp','image/avif'].includes(archivo.type) || archivo.size > 12 * 1024 * 1024)) {
+  if (archivo && (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(archivo.type) ||
+      archivo.size > 12 * 1024 * 1024)) {
     return mensaje('Usa JPG, PNG, WebP o AVIF de máximo 12 MB.', true);
   }
 
@@ -175,10 +201,11 @@ async function guardarFoto(event) {
 
   const boton = $('#foto-guardar');
   boton.disabled = true;
+  let ruta = null;
   try {
-    let ruta = null;
     if (archivo) {
-      ruta = usuario.id + '/' + crypto.randomUUID() + '.' + archivo.name.split('.').pop().toLowerCase();
+      const extension = archivo.name.split('.').pop().toLowerCase();
+      ruta = usuario.id + '/' + crypto.randomUUID() + '.' + extension;
       const { error: uploadError } = await supabase.storage.from(BUCKET).upload(ruta, archivo, {
         contentType: archivo.type, upsert: false, cacheControl: '3600'
       });
@@ -189,24 +216,23 @@ async function guardarFoto(event) {
       const anterior = fotos.find(f => f.id === id);
       if (ruta) datos.storage_path = ruta;
       const { error } = await supabase.from('gallery_photos').update(datos).eq('id', id);
-      if (error) {
-        if (ruta) await supabase.storage.from(BUCKET).remove([ruta]);
-        throw error;
+      if (error) throw error;
+      if (ruta && anterior?.storage_path) {
+        const { error: removeError } = await supabase.storage.from(BUCKET).remove([anterior.storage_path]);
+        if (removeError) mensaje('Actualizado; quedó pendiente retirar el archivo anterior: ' + removeError.message, true);
       }
-      if (ruta && anterior?.storage_path) await supabase.storage.from(BUCKET).remove([anterior.storage_path]);
-      mensaje('Cambios guardados.');
+      if (!ruta) mensaje('Cambios guardados.');
+      else mensaje('Fotografía reemplazada.');
     } else {
       datos.storage_path = ruta;
       const { error } = await supabase.from('gallery_photos').insert(datos);
-      if (error) {
-        await supabase.storage.from(BUCKET).remove([ruta]);
-        throw error;
-      }
+      if (error) throw error;
       mensaje('Fotografía agregada.');
     }
     limpiarFormulario();
     await cargarFotos();
   } catch (error) {
+    if (ruta) await supabase.storage.from(BUCKET).remove([ruta]);
     mensaje(error.message || 'No se pudo guardar la fotografía.', true);
   } finally {
     boton.disabled = false;
@@ -219,17 +245,28 @@ async function iniciarSesion(event) {
   const password = $('#galeria-password').value;
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return mensaje(error.message, true);
-  usuario = data.user;
-  renderPanel();
   $('#galeria-password').value = '';
-  try { await cargarFotos(); mensaje('Sesión iniciada.'); }
-  catch (err) { mensaje(err.message, true); }
+  usuario = data.user;
+  try {
+    if (!await verificarAdministrador(usuario)) {
+      await supabase.auth.signOut();
+      usuario = null;
+      renderPanel();
+      return mensaje('Esta cuenta no tiene permisos para administrar la galería.', true);
+    }
+    renderPanel();
+    await cargarFotos();
+    mensaje('Sesión iniciada.');
+  } catch (err) {
+    mensaje(err.message, true);
+  }
 }
 
 async function cerrarSesion() {
   const { error } = await supabase.auth.signOut();
   if (error) return mensaje(error.message, true);
   usuario = null;
+  esAdministrador = false;
   fotos = [];
   pintarMapa();
   renderLista();
@@ -244,17 +281,48 @@ async function iniciar() {
   $('#galeria-form')?.addEventListener('submit', guardarFoto);
   $('#galeria-salir')?.addEventListener('click', cerrarSesion);
   $('#foto-cancelar')?.addEventListener('click', limpiarFormulario);
-  const { data } = await supabase.auth.getSession();
+
+  const { data, error } = await supabase.auth.getSession();
+  if (error) mensaje(error.message, true);
   usuario = data.session?.user || null;
-  renderPanel();
-  try { await cargarFotos(); }
-  catch (error) { mensaje(error.message, true); }
+  try {
+    if (usuario && !await verificarAdministrador(usuario)) {
+      await supabase.auth.signOut();
+      usuario = null;
+    }
+    renderPanel();
+    await cargarFotos();
+  } catch (err) {
+    mensaje(err.message, true);
+  }
+
   supabase.auth.onAuthStateChange((_event, session) => {
     usuario = session?.user || null;
-    renderPanel();
-    if (usuario) cargarFotos().catch(error => mensaje(error.message, true));
-    else { fotos = []; pintarMapa(); renderLista(); }
+    if (!usuario) {
+      esAdministrador = false;
+      renderPanel();
+      fotos = [];
+      pintarMapa();
+      renderLista();
+      return;
+    }
+    setTimeout(async () => {
+      try {
+        if (!await verificarAdministrador(usuario)) {
+          await supabase.auth.signOut();
+          usuario = null;
+          esAdministrador = false;
+          renderPanel();
+          return;
+        }
+        renderPanel();
+        await cargarFotos();
+      } catch (err) {
+        mensaje(err.message, true);
+      }
+    }, 0);
   });
+
   requestAnimationFrame(() => mapa?.invalidateSize());
 }
 
