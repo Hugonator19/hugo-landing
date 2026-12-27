@@ -9,7 +9,7 @@ const $ = (selector) => document.querySelector(selector);
 const nodo = $('#mapa-mundo');
 let mapa;
 let fotos = [];
-let usuario = null;
+let usuario = null;\nlet esAdministrador = false;
 
 function urlFoto(path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -125,7 +125,7 @@ function limpiarFormulario() {
   $('#foto-cancelar').hidden = true;
 }
 
-async function cargarFotos() {
+async function verificarAdministrador(user) {\n  if (!user) { esAdministrador = false; return false; }\n  const { data, error } = await supabase.from('gallery_admins').select('user_id').eq('user_id', user.id).maybeSingle();\n  if (error) throw error;\n  esAdministrador = Boolean(data);\n  return esAdministrador;\n}\n\nasync function cargarFotos() {
   const { data, error } = await supabase.from('gallery_photos')
     .select('id,title,description,city,country,latitude,longitude,taken_at,storage_path,alt_text,is_published,created_at')
     .order('taken_at', { ascending: false, nullsFirst: false });
