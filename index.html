@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Hugo Javier Centeno Salazar</title>
 <meta name="claude:search" content="Página personal de Hugo Javier Centeno Salazar, estudiante de Economía y Derecho. Abre con un mundo 3D donde se maneja un robot por sus logros, y sigue con su historia, su proyecto Inteligencia Económica, premios, experiencia y contacto. Azul eléctrico, amarillo y coral. Portafolio interactivo, landing personal, CV en línea.">
 <meta name="description" content="Economía y Derecho en el Tec de Monterrey. Maneja un robot por mi historia: robótica WRO, 2.º lugar en Bosnia, mención honorífica Banxico 2024 e Inteligencia Económica.">
@@ -19,13 +20,14 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Hugo Javier Centeno Salazar","url":"https://hugonator19.github.io/hugo-landing/","jobTitle":"Estudiante de Economía y Derecho","alumniOf":{"@type":"CollegeOrUniversity","name":"Tecnológico de Monterrey","url":"https://tec.mx"},"sameAs":["https://www.linkedin.com/in/hugo-centeno-salazar-0a90a92a8","https://github.com/Hugonator19"]}</script>
 <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='dark'&&t!=='light')t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)})()</script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#historia">Saltar al contenido</a>
 <nav class="top" aria-label="Principal">
   <a class="yo" href="#inicio">Hugo</a>
-  <div class="ligas"><a href="#historia">Historia</a><a href="#insignia">Inteligencia Económica</a><a href="#logros">Logros</a><a href="#rio">El río</a><a href="#experiencia">Experiencia</a><a href="#contacto">Contacto</a></div>
+  <div class="ligas"><a href="#historia">Historia</a><a href="#insignia">Inteligencia Económica</a><a href="#logros">Logros</a><a href="#rio">El río</a><a href="#experiencia">Experiencia</a><a href="#mapa">Mapa</a><a href="#contacto">Contacto</a></div>
   <button id="tg" type="button" aria-label="Cambiar a noche" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
 </nav>
 
@@ -104,7 +106,7 @@
     <h2>Dónde lo he aplicado</h2>
     <div class="exp">
       <article><h3>SELEC</h3><p class="rol">Director de Comunicaciones, 2026–2027</p><p>Grupo estudiantil de economía del Tec de Monterrey, campus Estado de México.</p></article>
-      <article><h3>GoTrakto</h3><p class="rol">Auxiliar general, 2025</p><p>En esta comercializadora de tractorefacciones llevé cuentas por cobrar, almacén, logística y control interno, y fui chofer. Desarrollé su blog y lideré el catálogo avanzado: una tienda en línea donde se pide cotización en lugar de pagar.</p></article>
+      <article><h3>GoTrakto</h3><p class="rol">Auxiliar general, 2025</p><p>En esta comercializadora de tractorefacciones llevé cuentas por cobrar, almacén, logística y control interno, y fui chofer. Desarrollé su blog y lideré el catálogo avanzado: una tienda en línea donde se pide cotización en lugar de pagar.</p><p><a href="https://gotrakto.com.mx/" target="_blank" rel="noopener">Visitar GoTrakto ↗</a></p></article>
       <article><h3>Save the Children</h3><p class="rol">Ventas</p><p>Convencer a personas reales de apoyar una causa que importa.</p></article>
       <article><h3>Creador de contenido</h3><p class="rol">Streamer</p><p>Ahí aprendí a hablarle a una audiencia y a sostenerla en vivo.</p></article>
     </div>
@@ -113,6 +115,57 @@
       <a href="https://hugonator19.github.io/Inteligencia-economica/" target="_blank" rel="noopener" style="--c:#111d29;--t:#fff"><b>Inteligencia Económica</b><span>Plataforma con demostración interactiva</span><i aria-hidden="true">↗</i></a>
       <a href="https://hugonator19.github.io/CANTOYA/" target="_blank" rel="noopener" style="--c:#FFA8C5;--t:#0B0B1F"><b>CANTOYA</b><span>Portafolio de decoraciones para fiestas</span><i aria-hidden="true">↗</i></a>
     </div>
+  </div>
+</section>
+
+
+<section id="mapa" class="mapa">
+  <div class="wrap">
+    <div class="mapa-cab">
+      <div><p class="mapa-kicker">FOTOGRAFÍAS · LUGARES · RECUERDOS</p><h2>Un mapa de los lugares que he vivido</h2></div>
+      <p class="lead">Cada punto del mapa reunirá fotografías y una pequeña historia del lugar. La galería se irá llenando con ubicaciones y recuerdos seleccionados.</p>
+    </div>
+    <div class="mapa-marco">
+      <div id="mapa-mundo" role="region" aria-label="Mapa mundial interactivo con ubicaciones de fotografías"></div>
+      <div id="mapa-vacio" class="mapa-vacio"><span aria-hidden="true">◎</span><b>El mapa está listo para recibir recuerdos.</b><p>Las ubicaciones aparecerán aquí cuando agregue las primeras fotografías.</p></div>
+    </div>
+    <p class="mapa-nota">El mapa no muestra ubicaciones personales hasta que se agreguen expresamente a la galería.</p>
+    <details class="galeria-admin">
+      <summary>Administrar mi galería</summary>
+      <div id="galeria-acceso">
+        <p>Acceso privado para el propietario de esta página.</p>
+        <form id="galeria-login" class="galeria-form">
+          <label for="galeria-email">Correo electrónico</label>
+          <input id="galeria-email" type="email" autocomplete="username" required>
+          <label for="galeria-password">Contraseña</label>
+          <input id="galeria-password" type="password" autocomplete="current-password" required>
+          <button class="btn hot" type="submit">Iniciar sesión</button>
+        </form>
+      </div>
+      <div id="galeria-panel" hidden>
+        <div class="galeria-top"><span>Sesión: <strong id="galeria-sesion"></strong></span><button id="galeria-salir" type="button">Cerrar sesión</button></div>
+        <form id="galeria-form" class="galeria-form">
+          <input id="foto-id" type="hidden">
+          <label for="foto-archivo">Fotografía (JPG, PNG, WebP o AVIF; máximo 12 MB)</label>
+          <input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+          <label for="foto-titulo">Título</label><input id="foto-titulo" maxlength="140" required>
+          <label for="foto-descripcion">Historia o descripción</label><textarea id="foto-descripcion" rows="3"></textarea>
+          <div class="galeria-grid">
+            <div><label for="foto-ciudad">Ciudad</label><input id="foto-ciudad" maxlength="100" required></div>
+            <div><label for="foto-pais">País</label><input id="foto-pais" maxlength="100" required></div>
+            <div><label for="foto-lat">Latitud</label><input id="foto-lat" type="number" min="-90" max="90" step="any" required></div>
+            <div><label for="foto-lng">Longitud</label><input id="foto-lng" type="number" min="-180" max="180" step="any" required></div>
+            <div><label for="foto-fecha">Fecha de la fotografía</label><input id="foto-fecha" type="date"></div>
+          </div>
+          <label for="foto-alt">Texto alternativo (accesibilidad)</label><input id="foto-alt" maxlength="240" required>
+          <label class="galeria-check"><input id="foto-publicada" type="checkbox"> Publicar en el mapa público</label>
+          <div class="btns"><button id="foto-guardar" class="btn hot" type="submit">Agregar fotografía</button><button id="foto-cancelar" class="btn" type="button" hidden>Cancelar edición</button></div>
+        </form>
+        <h3>Fotografías guardadas</h3>
+        <div id="galeria-lista" class="galeria-lista"></div>
+      </div>
+      <p id="galeria-mensaje" role="status" aria-live="polite"></p>
+    </details>
   </div>
 </section>
 </main>
@@ -127,6 +180,7 @@
 </footer>
 
 <script type="module" src="js/pagina.js"></script>
+<script type="module" src="js/galeria.js"></script>
 <script type="module" src="js/mundo.js"></script>
 </body>
 </html>

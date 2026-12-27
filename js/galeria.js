@@ -1,0 +1,331 @@
+/* Galería mundial — Supabase Auth, Postgres y Storage. */
+import * as LeafletModule from 'https://esm.sh/leaflet@1.9.4';
+const L = LeafletModule.default || LeafletModule;
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.89.0';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const BUCKET = 'gallery-photos';
+const $ = (selector) => document.querySelector(selector);
+const nodo = $('#mapa-mundo');
+let mapa = null;
+let fotos = [];
+let usuario = null;
+let esAdministrador = false;
+
+function urlFoto(path) {
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+function crearMapa() {
+  if (!nodo || mapa) return;
+  mapa = L.map(nodo, {
+    center: [20, 0], zoom: 2, minZoom: 2, maxZoom: 18,
+    worldCopyJump: true, scrollWheelZoom: false
+  });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Reportar un problema del mapa</a>'
+  }).addTo(mapa);
+}
+
+function pintarMapa() {
+  crearMapa();
+  if (!mapa) return;
+  mapa.eachLayer(layer => {
+    if (layer instanceof L.Marker) mapa.removeLayer(layer);
+  });
+  const vacio = $('#mapa-vacio');
+  fotos.forEach(foto => {
+    const lat = Number(foto.latitude);
+    const lng = Number(foto.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const marcador = L.marker([lat, lng]).addTo(mapa);
+    const contenido = document.createElement('div');
+    const titulo = document.createElement('strong');
+    titulo.textContent = foto.title;
+    const lugar = document.createElement('p');
+    lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ');
+    contenido.append(titulo, lugar);
+    if (foto.is_published) {
+      const imagen = document.createElement('img');
+      imagen.src = urlFoto(foto.storage_path);
+      imagen.alt = foto.alt_text || foto.title;
+      imagen.loading = 'lazy';
+      imagen.style.cssText = 'display:block;width:190px;max-height:130px;object-fit:cover;border-radius:8px;margin-top:8px';
+      contenido.append(imagen);
+    }
+    marcador.bindPopup(contenido);
+  });
+  if (vacio) vacio.hidden = fotos.some(f => f.is_published);
+  requestAnimationFrame(() => mapa.invalidateSize());
+}
+
+function mensaje(texto, error = false) {
+  const el = $('#galeria-mensaje');
+  if (!el) return;
+  el.textContent = texto;
+  el.dataset.error = error ? 'true' : 'false';
+}
+
+function renderPanel() {
+  const acceso = $('#galeria-acceso');
+  const panel = $('#galeria-panel');
+  const sesion = $('#galeria-sesion');
+  if (!acceso || !panel) return;
+  acceso.hidden = esAdministrador;
+  panel.hidden = !esAdministrador;
+  if (sesion) sesion.textContent = usuario?.email || '';
+}
+
+async function verificarAdministrador(user) {
+  if (!user) {
+    esAdministrador = false;
+    return false;
+  }
+  const { data, error } = await supabase
+    .from('gallery_admins')
+    .select('user_id')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) throw error;
+  esAdministrador = Boolean(data);
+  return esAdministrador;
+}
+
+function renderLista() {
+  const lista = $('#galeria-lista');
+  if (!lista) return;
+  lista.replaceChildren();
+  fotos.forEach(foto => {
+    const item = document.createElement('article');
+    item.className = 'galeria-item';
+    const img = document.createElement('img');
+    img.src = urlFoto(foto.storage_path);
+    img.alt = foto.alt_text || foto.title;
+    img.loading = 'lazy';
+    const info = document.createElement('div');
+    const titulo = document.createElement('strong');
+    titulo.textContent = foto.title;
+    const lugar = document.createElement('p');
+    lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ') +
+      (foto.is_published ? ' · Publicada' : ' · Borrador');
+    const acciones = document.createElement('div');
+    acciones.className = 'galeria-acciones';
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.textContent = 'Editar';
+    editar.addEventListener('click', () => cargarEdicion(foto));
+    const borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.textContent = 'Eliminar';
+    borrar.addEventListener('click', () => eliminarFoto(foto));
+    acciones.append(editar, borrar);
+    info.append(titulo, lugar, acciones);
+    item.append(img, info);
+    lista.append(item);
+  });
+}
+
+function cargarEdicion(foto) {
+  $('#foto-id').value = foto.id;
+  $('#foto-titulo').value = foto.title;
+  $('#foto-descripcion').value = foto.description || '';
+  $('#foto-ciudad').value = foto.city;
+  $('#foto-pais').value = foto.country;
+  $('#foto-lat').value = foto.latitude;
+  $('#foto-lng').value = foto.longitude;
+  $('#foto-fecha').value = foto.taken_at || '';
+  $('#foto-alt').value = foto.alt_text || '';
+  $('#foto-publicada').checked = foto.is_published;
+  $('#foto-archivo').value = '';
+  $('#foto-guardar').textContent = 'Guardar cambios';
+  $('#foto-cancelar').hidden = false;
+  $('#galeria-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function limpiarFormulario() {
+  $('#galeria-form').reset();
+  $('#foto-id').value = '';
+  $('#foto-guardar').textContent = 'Agregar fotografía';
+  $('#foto-cancelar').hidden = true;
+}
+
+async function cargarFotos() {
+  const { data, error } = await supabase
+    .from('gallery_photos')
+    .select('id,title,description,city,country,latitude,longitude,taken_at,storage_path,alt_text,is_published,created_at')
+    .order('taken_at', { ascending: false, nullsFirst: false });
+  if (error) throw error;
+  fotos = data || [];
+  pintarMapa();
+  renderLista();
+}
+
+async function eliminarFoto(foto) {
+  if (!confirm('¿Eliminar esta fotografía y su registro de la galería?')) return;
+  const { error } = await supabase.from('gallery_photos').delete().eq('id', foto.id);
+  if (error) return mensaje(error.message, true);
+  const { error: storageError } = await supabase.storage.from(BUCKET).remove([foto.storage_path]);
+  if (storageError) mensaje('Registro eliminado; no se pudo borrar el archivo: ' + storageError.message, true);
+  else mensaje('Fotografía eliminada.');
+  await cargarFotos();
+}
+
+async function guardarFoto(event) {
+  event.preventDefault();
+  const id = $('#foto-id').value;
+  const archivo = $('#foto-archivo').files[0];
+  if (!id && !archivo) return mensaje('Selecciona una fotografía.', true);
+  if (archivo && (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(archivo.type) ||
+      archivo.size > 12 * 1024 * 1024)) {
+    return mensaje('Usa JPG, PNG, WebP o AVIF de máximo 12 MB.', true);
+  }
+
+  const datos = {
+    title: $('#foto-titulo').value.trim(),
+    description: $('#foto-descripcion').value.trim() || null,
+    city: $('#foto-ciudad').value.trim(),
+    country: $('#foto-pais').value.trim(),
+    latitude: Number($('#foto-lat').value),
+    longitude: Number($('#foto-lng').value),
+    taken_at: $('#foto-fecha').value || null,
+    alt_text: $('#foto-alt').value.trim(),
+    is_published: $('#foto-publicada').checked,
+    updated_at: new Date().toISOString()
+  };
+  if (!datos.title || !datos.city || !datos.country || !datos.alt_text ||
+      !Number.isFinite(datos.latitude) || !Number.isFinite(datos.longitude) ||
+      datos.latitude < -90 || datos.latitude > 90 || datos.longitude < -180 || datos.longitude > 180) {
+    return mensaje('Completa título, ciudad, país, texto alternativo y coordenadas válidas.', true);
+  }
+
+  const boton = $('#foto-guardar');
+  boton.disabled = true;
+  let ruta = null;
+  try {
+    if (archivo) {
+      const extension = archivo.name.split('.').pop().toLowerCase();
+      ruta = usuario.id + '/' + crypto.randomUUID() + '.' + extension;
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(ruta, archivo, {
+        contentType: archivo.type, upsert: false, cacheControl: '3600'
+      });
+      if (uploadError) throw uploadError;
+    }
+
+    if (id) {
+      const anterior = fotos.find(f => f.id === id);
+      if (ruta) datos.storage_path = ruta;
+      const { error } = await supabase.from('gallery_photos').update(datos).eq('id', id);
+      if (error) throw error;
+      if (ruta && anterior?.storage_path) {
+        const { error: removeError } = await supabase.storage.from(BUCKET).remove([anterior.storage_path]);
+        if (removeError) mensaje('Actualizado; quedó pendiente retirar el archivo anterior: ' + removeError.message, true);
+      }
+      if (!ruta) mensaje('Cambios guardados.');
+      else mensaje('Fotografía reemplazada.');
+    } else {
+      datos.storage_path = ruta;
+      const { error } = await supabase.from('gallery_photos').insert(datos);
+      if (error) throw error;
+      mensaje('Fotografía agregada.');
+    }
+    limpiarFormulario();
+    await cargarFotos();
+  } catch (error) {
+    if (ruta) await supabase.storage.from(BUCKET).remove([ruta]);
+    mensaje(error.message || 'No se pudo guardar la fotografía.', true);
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function iniciarSesion(event) {
+  event.preventDefault();
+  const email = $('#galeria-email').value.trim();
+  const password = $('#galeria-password').value;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return mensaje(error.message, true);
+  $('#galeria-password').value = '';
+  usuario = data.user;
+  try {
+    if (!await verificarAdministrador(usuario)) {
+      await supabase.auth.signOut();
+      usuario = null;
+      renderPanel();
+      return mensaje('Esta cuenta no tiene permisos para administrar la galería.', true);
+    }
+    renderPanel();
+    await cargarFotos();
+    mensaje('Sesión iniciada.');
+  } catch (err) {
+    mensaje(err.message, true);
+  }
+}
+
+async function cerrarSesion() {
+  const { error } = await supabase.auth.signOut();
+  if (error) return mensaje(error.message, true);
+  usuario = null;
+  esAdministrador = false;
+  fotos = [];
+  pintarMapa();
+  renderLista();
+  limpiarFormulario();
+  renderPanel();
+  mensaje('Sesión cerrada.');
+}
+
+async function iniciar() {
+  crearMapa();
+  $('#galeria-login')?.addEventListener('submit', iniciarSesion);
+  $('#galeria-form')?.addEventListener('submit', guardarFoto);
+  $('#galeria-salir')?.addEventListener('click', cerrarSesion);
+  $('#foto-cancelar')?.addEventListener('click', limpiarFormulario);
+
+  const { data, error } = await supabase.auth.getSession();
+  if (error) mensaje(error.message, true);
+  usuario = data.session?.user || null;
+  try {
+    if (usuario && !await verificarAdministrador(usuario)) {
+      await supabase.auth.signOut();
+      usuario = null;
+    }
+    renderPanel();
+    await cargarFotos();
+  } catch (err) {
+    mensaje(err.message, true);
+  }
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    usuario = session?.user || null;
+    if (!usuario) {
+      esAdministrador = false;
+      renderPanel();
+      fotos = [];
+      pintarMapa();
+      renderLista();
+      return;
+    }
+    setTimeout(async () => {
+      try {
+        if (!await verificarAdministrador(usuario)) {
+          await supabase.auth.signOut();
+          usuario = null;
+          esAdministrador = false;
+          renderPanel();
+          return;
+        }
+        renderPanel();
+        await cargarFotos();
+      } catch (err) {
+        mensaje(err.message, true);
+      }
+    }, 0);
+  });
+
+  requestAnimationFrame(() => mapa?.invalidateSize());
+}
+
+iniciar();

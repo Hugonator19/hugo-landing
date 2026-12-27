@@ -30,5 +30,5 @@ export const ESTACIONES = [
   { id: 'banxico', piso: 'BANXICO', titulo: 'Premio Contacto Banxico 2024', texto: 'Mención honorífica por una cápsula animada sobre los ejes fundamentales del Banco de México.' },
   { id: 'ie', piso: 'MI PROYECTO', titulo: 'Inteligencia Económica', texto: 'Mi proyecto insignia. Los datos sueltos de una empresa se ordenan hasta que se puede decidir con ellos.', liga: [URL_IE, 'Entrar al sitio'] },
   { id: 'rio', piso: 'EL RÍO', titulo: 'De Los Remedios a Bosnia', texto: 'Un proyecto para limpiar un río y crear círculos agroforestales me llevó a Bosnia y Herzegovina: 2.º lugar. Recoge la basura y mira qué pasa.' },
-  { id: 'tractor', piso: 'GOTRAKTO', titulo: 'GoTrakto', texto: 'Comercializadora de tractorefacciones. Llevé cobranza, almacén y logística, y lideré su catálogo en línea con cotización.' }
+  { id: 'tractor', piso: 'GOTRAKTO', titulo: 'GoTrakto', texto: 'Comercializadora de tractorefacciones para transporte pesado. Trabajé en cobranza, almacén, logística y control interno; también desarrollé su blog y lideré un catálogo en línea para solicitar cotizaciones.', liga: ['https://gotrakto.com.mx/', 'Conocer GoTrakto'] }
 ];
