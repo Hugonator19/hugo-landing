@@ -140,12 +140,53 @@ async function iniciar() {
     lugares.forEach(([x, z], i) => { const g = grupo(x, z); tubo(.22, .32, 1.6, 0x8a5a3c, 0, .8, 0, g, 8); bola(1.35, i % 2 ? K.verde2 : 0x54c983, 0, 2.5, 0, g); bola(.95, i % 2 ? 0x54c983 : K.verde2, .7, 3.3, .2, g); g.scale.setScalar(i < 2 ? .9 : .001); g.userData.q = i < 2 ? .9 : .001; arboles.push(g); });
     [[-34, -20], [-32, -23], [-34.5, -26], [-31.8, -27.5], [-38.5, -21], [-27.5, -21]].forEach(([x, z], i) => { const g = grupo(x, z); if (i % 2) { tubo(.35, .35, .95, K.coral, 0, .5, 0, g, 12); tubo(.36, .36, .2, K.blanco, 0, .5, 0, g, 12); } else { tubo(.3, .38, 1, 0xd7e6ff, 0, .5, 0, g, 10); tubo(.14, .14, .35, K.tinta, 0, 1.15, 0, g, 8); } g.rotation.z = .9; g.position.y = .35; basura.push(g); }); }
 
-  /* GoTrakto: tractor y almacén */
-  { const g = grupo(-31, -2.5); g.rotation.y = .5; calca(redondo(22, 12, 2), K.blanco, -30, -1.5, .02); letrero('GOTRAKTO', 2.6, -30, 12.5);
-    cubo(4.6, 1.7, 2, K.coral, 1.7, 2.5, 0, g); cubo(2.6, 1, 2.2, K.coral, -1.6, 2.2, 0, g); cubo(2.3, .3, 2.6, K.coral, -1.5, 5.4, 0, g); [[-2.5, -1], [-2.5, 1], [-.5, -1], [-.5, 1]].forEach(([x, z]) => cubo(.18, 2.8, .18, K.tinta, x, 4, z, g)); cubo(.2, 1.1, 1.7, K.tinta, 4.05, 2.5, 0, g); tubo(.14, .14, 1.8, K.tinta, 2.8, 4.1, .5, g, 10); cubo(.9, .9, 1.1, K.tinta, -1.7, 3, 0, g);
-    [[-1.7, 1.75, 1.75, .9], [-1.7, -1.75, 1.75, .9], [2.8, 1.35, 1, .6], [2.8, -1.35, 1, .6]].forEach(([x, z, r, a]) => { const w = tubo(r, r, a, K.tinta, x, r, z, g, 26); w.rotation.x = Math.PI / 2; const c = tubo(r * .5, r * .5, a + .06, K.sol, x, r, z, g, 18); c.rotation.x = Math.PI / 2; });
-    fijo(7, 4, 5, -31, 2, -2.5);
-    const gb = new T.BoxGeometry(1.7, 1.7, 1.7), gc = new T.BoxGeometry(1.74, .25, 1.74); [[-39, 0, 1], [-37.1, 0, 1], [-38, 1, 1], [-23.5, 0, 1.5], [-21.6, 0, 1.5], [-22.6, 1, 1.5], [-22.6, 0, -1.6]].forEach(([x, n, z]) => { const m = malla(gb, 0xc98b52, x, .86 + n * 1.71, z); malla(gc, 0xf0c48a, 0, 0, 0, m); suelto(m, 1.7, 1.7, 1.7, .6); }); }
+  /* GoTrakto: tractocamión articulado con caja de carga */
+  {
+    const g = grupo(-31, -2.5); g.rotation.y = .5;
+    calca(redondo(22, 12, 2), K.blanco, -30, -1.5, .02);
+    letrero('GOTRAKTO', 2.6, -30, 12.5);
+
+    /* Chasis y caja del semirremolque */
+    cubo(10.2, .42, 3.15, K.tinta, 2.0, 1.55, 0, g);
+    cubo(8.8, 4.05, 3.45, K.blanco, 2.55, 4.0, 0, g);
+    cubo(8.85, .28, 3.5, K.coral, 2.55, 2.15, 0, g);
+    cubo(8.85, .2, 3.5, K.coral, 2.55, 5.92, 0, g);
+    /* Paneles y puertas traseras */
+    cubo(.12, 3.7, 3.0, K.gris, 7.0, 4.0, 0, g);
+    [-.72, 0, .72].forEach(z => cubo(.1, 3.35, .045, K.tinta, 7.08, 4.0, z, g));
+    cubo(.14, .18, 3.0, K.sol, 7.1, 2.35, 0, g);
+
+    /* Cabina del tractocamión */
+    cubo(3.25, 2.7, 3.05, K.coral, -4.45, 2.65, 0, g);
+    cubo(2.35, 1.8, 2.9, K.coral, -4.0, 4.85, 0, g);
+    cubo(1.45, 1.12, 2.72, K.agua, -4.03, 4.92, 0, g);
+    cubo(.16, 1.15, 2.8, K.tinta, -5.2, 4.9, 0, g);
+    cubo(.2, .55, 2.75, K.blanco, -4.0, 5.82, 0, g);
+    cubo(.25, .65, 2.8, K.sol, -2.78, 2.55, 0, g);
+    cubo(.25, .55, 2.85, K.tinta, -6.12, 2.45, 0, g);
+    cubo(.18, .35, 2.65, K.blanco, -6.23, 1.85, 0, g);
+
+    /* Espejos laterales */
+    [-1.75, 1.75].forEach(z => {
+      tubo(.09, .09, .9, K.tinta, -4.45, 4.45, z, g, 10).rotation.x = Math.PI / 2;
+      cubo(.18, .45, .16, K.tinta, -4.45, 4.55, z * 1.22, g);
+    });
+
+    /* Ejes y seis ruedas visibles por lado */
+    [-4.0, -1.25, 4.35, 5.85].forEach((x, i) => {
+      [-1.82, 1.82].forEach(z => {
+        const r = i < 2 ? .82 : .88;
+        const w = tubo(r, r, .58, K.tinta, x, r + .18, z, g, 28);
+        w.rotation.x = Math.PI / 2;
+        const h = tubo(r * .48, r * .48, .62, K.sol, x, r + .18, z, g, 20);
+        h.rotation.x = Math.PI / 2;
+      });
+    });
+    /* Quinta rueda y patas del remolque */
+    cubo(1.0, .22, 1.15, K.gris, -1.45, 1.82, 0, g);
+    [-.95, .95].forEach(z => cubo(.16, 1.0, .16, K.tinta, -1.0, .85, z, g));
+    fijo(12.5, 6.4, 4.2, -0.1, 3.2, -2.5);
+  }
 
   /* ---------- el robot ---------- */
   const rob = new T.Group(); escena.add(rob); const ruedas = [], cuerpoR = new T.Group(); rob.add(cuerpoR);
