@@ -19,13 +19,14 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Hugo Javier Centeno Salazar","url":"https://hugonator19.github.io/hugo-landing/","jobTitle":"Estudiante de Economía y Derecho","alumniOf":{"@type":"CollegeOrUniversity","name":"Tecnológico de Monterrey","url":"https://tec.mx"},"sameAs":["https://www.linkedin.com/in/hugo-centeno-salazar-0a90a92a8","https://github.com/Hugonator19"]}</script>
 <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='dark'&&t!=='light')t=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)})()</script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#historia">Saltar al contenido</a>
 <nav class="top" aria-label="Principal">
   <a class="yo" href="#inicio">Hugo</a>
-  <div class="ligas"><a href="#historia">Historia</a><a href="#insignia">Inteligencia Económica</a><a href="#logros">Logros</a><a href="#rio">El río</a><a href="#experiencia">Experiencia</a><a href="#contacto">Contacto</a></div>
+  <div class="ligas"><a href="#historia">Historia</a><a href="#insignia">Inteligencia Económica</a><a href="#logros">Logros</a><a href="#rio">El río</a><a href="#experiencia">Experiencia</a><a href="#mapa">Mapa</a><a href="#contacto">Contacto</a></div>
   <button id="tg" type="button" aria-label="Cambiar a noche" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
 </nav>
 
@@ -115,6 +116,21 @@
     </div>
   </div>
 </section>
+
+
+<section id="mapa" class="mapa">
+  <div class="wrap">
+    <div class="mapa-cab">
+      <div><p class="mapa-kicker">FOTOGRAFÍAS · LUGARES · RECUERDOS</p><h2>Un mapa de los lugares que he vivido</h2></div>
+      <p class="lead">Cada punto del mapa reunirá fotografías y una pequeña historia del lugar. La galería se irá llenando con ubicaciones y recuerdos seleccionados.</p>
+    </div>
+    <div class="mapa-marco">
+      <div id="mapa-mundo" role="region" aria-label="Mapa mundial interactivo con ubicaciones de fotografías"></div>
+      <div id="mapa-vacio" class="mapa-vacio"><span aria-hidden="true">◎</span><b>El mapa está listo para recibir recuerdos.</b><p>Las ubicaciones aparecerán aquí cuando agregue las primeras fotografías.</p></div>
+    </div>
+    <p class="mapa-nota">El mapa no muestra ubicaciones personales hasta que se agreguen expresamente a la galería.</p>
+  </div>
+</section>
 </main>
 
 <footer id="contacto" class="contact">
@@ -127,6 +143,7 @@
 </footer>
 
 <script type="module" src="js/pagina.js"></script>
+<script type="module" src="js/galeria.js"></script>
 <script type="module" src="js/mundo.js"></script>
 </body>
 </html>
