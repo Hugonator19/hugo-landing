@@ -185,7 +185,7 @@ async function iniciar() {
     /* Quinta rueda y patas del remolque */
     cubo(1.0, .22, 1.15, K.gris, -1.45, 1.82, 0, g);
     [-.95, .95].forEach(z => cubo(.16, 1.0, .16, K.tinta, -1.0, .85, z, g));
-    fijo(12.5, 6.4, 4.2, -0.1, 3.2, -2.5);
+    fijo(12.5, 6.4, 4.2, -31.1, 3.2, -2.5);
   }
 
   /* ---------- el robot ---------- */
