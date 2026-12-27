@@ -127,3 +127,28 @@ input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;bac
 .mapa-nota{margin:1rem 0 0;color:var(--mut);font-size:.9rem}
 .leaflet-control-attribution{font-size:10px!important}
 @media(max-width:600px){.mapa-marco{border-radius:16px}#mapa-mundo{height:440px}.mapa-vacio{padding:1rem}}
+
+/* panel privado de galería */
+.galeria-admin{margin-top:2rem;padding:1.2rem 1.4rem;border:1px solid #9aa0b8;border-radius:18px;background:var(--bg);color:var(--ink)}
+.galeria-admin summary{cursor:pointer;font-weight:850;font-size:1.1rem}
+.galeria-admin>div{margin-top:1rem}
+.galeria-form{display:grid;gap:.55rem;max-width:760px;margin-top:1rem}
+.galeria-form label{font-weight:750;font-size:.95rem}
+.galeria-form input:not([type=checkbox]),.galeria-form textarea{width:100%;padding:.75rem .85rem;border:1px solid #9299ad;border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.galeria-form input[type=file]{padding:.5rem 0}
+.galeria-form input:focus,.galeria-form textarea:focus{outline:3px solid var(--coral);outline-offset:2px}
+.galeria-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.galeria-grid>div{display:grid;gap:.35rem}
+.galeria-check{display:flex;align-items:center;gap:.55rem;margin:.5rem 0}
+.galeria-check input{width:20px;height:20px}
+.galeria-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.galeria-top button,.galeria-acciones button{border:1px solid currentColor;border-radius:999px;padding:.45rem .9rem;background:transparent;color:inherit;font-weight:750}
+#galeria-mensaje{margin:1rem 0 0;font-weight:700;min-height:1.5em}
+#galeria-mensaje[data-error=true]{color:#c33131}
+.galeria-admin h3{font-size:1.5rem;margin:2rem 0 1rem}
+.galeria-lista{display:grid;gap:.8rem}
+.galeria-item{display:grid;grid-template-columns:110px 1fr;gap:1rem;align-items:center;padding:.7rem;border:1px solid #aab0c1;border-radius:14px}
+.galeria-item img{width:110px;height:90px;object-fit:cover;border-radius:9px}
+.galeria-item p{margin:.25rem 0;font-size:.9rem;color:var(--mut)}
+.galeria-acciones{display:flex;gap:.5rem}
+@media(max-width:560px){.galeria-grid{grid-template-columns:1fr}.galeria-item{grid-template-columns:80px 1fr}.galeria-item img{width:80px;height:80px}}
