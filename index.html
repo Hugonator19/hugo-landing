@@ -129,6 +129,42 @@
       <div id="mapa-vacio" class="mapa-vacio"><span aria-hidden="true">◎</span><b>El mapa está listo para recibir recuerdos.</b><p>Las ubicaciones aparecerán aquí cuando agregue las primeras fotografías.</p></div>
     </div>
     <p class="mapa-nota">El mapa no muestra ubicaciones personales hasta que se agreguen expresamente a la galería.</p>
+    <details class="galeria-admin">
+      <summary>Administrar mi galería</summary>
+      <div id="galeria-acceso">
+        <p>Acceso privado para el propietario de esta página.</p>
+        <form id="galeria-login" class="galeria-form">
+          <label for="galeria-email">Correo electrónico</label>
+          <input id="galeria-email" type="email" autocomplete="username" required>
+          <label for="galeria-password">Contraseña</label>
+          <input id="galeria-password" type="password" autocomplete="current-password" required>
+          <button class="btn hot" type="submit">Iniciar sesión</button>
+        </form>
+      </div>
+      <div id="galeria-panel" hidden>
+        <div class="galeria-top"><span>Sesión: <strong id="galeria-sesion"></strong></span><button id="galeria-salir" type="button">Cerrar sesión</button></div>
+        <form id="galeria-form" class="galeria-form">
+          <input id="foto-id" type="hidden">
+          <label for="foto-archivo">Fotografía (JPG, PNG, WebP o AVIF; máximo 12 MB)</label>
+          <input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+          <label for="foto-titulo">Título</label><input id="foto-titulo" maxlength="140" required>
+          <label for="foto-descripcion">Historia o descripción</label><textarea id="foto-descripcion" rows="3"></textarea>
+          <div class="galeria-grid">
+            <div><label for="foto-ciudad">Ciudad</label><input id="foto-ciudad" maxlength="100" required></div>
+            <div><label for="foto-pais">País</label><input id="foto-pais" maxlength="100" required></div>
+            <div><label for="foto-lat">Latitud</label><input id="foto-lat" type="number" min="-90" max="90" step="any" required></div>
+            <div><label for="foto-lng">Longitud</label><input id="foto-lng" type="number" min="-180" max="180" step="any" required></div>
+            <div><label for="foto-fecha">Fecha de la fotografía</label><input id="foto-fecha" type="date"></div>
+          </div>
+          <label for="foto-alt">Texto alternativo (accesibilidad)</label><input id="foto-alt" maxlength="240" required>
+          <label class="galeria-check"><input id="foto-publicada" type="checkbox"> Publicar en el mapa público</label>
+          <div class="btns"><button id="foto-guardar" class="btn hot" type="submit">Agregar fotografía</button><button id="foto-cancelar" class="btn" type="button" hidden>Cancelar edición</button></div>
+        </form>
+        <h3>Fotografías guardadas</h3>
+        <div id="galeria-lista" class="galeria-lista"></div>
+      </div>
+      <p id="galeria-mensaje" role="status" aria-live="polite"></p>
+    </details>
   </div>
 </section>
 </main>
