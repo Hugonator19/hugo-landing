@@ -1,5 +1,6 @@
 /* Galería mundial — Supabase Auth, Postgres y Storage. */
-import L from 'https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js';
+import * as LeafletModule from 'https://esm.sh/leaflet@1.9.4';
+const L = LeafletModule.default || LeafletModule;
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.89.0';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
