@@ -45,6 +45,23 @@ function pintarMapa() {
   const vacio = $('#mapa-vacio');
   const puntos = fotos.map(foto => ({ foto, lat: Number(foto.latitude), lng: Number(foto.longitude) }))
     .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  // Muestra de aproximadamente 10%, estable entre visitas y recargas.
+  const hashEstable = valor => {
+    let hash = 2166136261;
+    for (const caracter of String(valor)) {
+      hash ^= caracter.charCodeAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  };
+  const cantidadDestacadas = puntos.length ? Math.max(1, Math.ceil(puntos.length * 0.1)) : 0;
+  const fotosDestacadas = new Set(
+    [...puntos]
+      .sort((a, b) => hashEstable(a.foto.id) - hashEstable(b.foto.id) ||
+        String(a.foto.id).localeCompare(String(b.foto.id)))
+      .slice(0, cantidadDestacadas)
+      .map(p => String(p.foto.id))
+  );
   if (puntos.length > 1) {
     const hilo = L.polyline(puntos.map(p => [p.lat, p.lng]), {
       color: '#d94f83', weight: 3, opacity: .9, dashArray: '2 9',
@@ -54,12 +71,21 @@ function pintarMapa() {
   }
   puntos.forEach(({ foto, lat, lng }) => {
     const imagenUrl = urlFoto(foto.storage_path);
-    const safe = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const html = '<span class="pin-recuerdo" aria-label="' + safe(foto.title) + '">' +
-      '<span class="pin-foto"><img src="' + imagenUrl + '" alt="' + safe(foto.alt_text || foto.title) + '" loading="lazy"></span>' +
+    const safe = escaparHTML;
+    const destacada = fotosDestacadas.has(String(foto.id));
+    const claseDestacada = destacada ? ' pin-recuerdo--destacado' : '';
+    const atributoImagen = destacada
+      ? 'src="' + imagenUrl + '"'
+      : 'data-src="' + imagenUrl + '"';
+    const html = '<span class="pin-recuerdo' + claseDestacada + '" aria-label="' + safe(foto.title) + '">' +
+      '<span class="pin-foto"><img ' + atributoImagen + ' alt="' + safe(foto.alt_text || foto.title) + '" loading="lazy"></span>' +
       '<span class="pin-bolita" aria-hidden="true"></span><span class="pin-aguja" aria-hidden="true"></span></span>';
     const icono = L.divIcon({ className: 'pin-recuerdo-contenedor', html, iconSize: [116,112], iconAnchor: [58,105], popupAnchor: [0,-100] });
     const marcador = L.marker([lat, lng], { icon: icono, riseOnHover: true }).addTo(mapa);
+    marcador.on('mouseover', () => {
+      const imagen = marcador.getElement()?.querySelector('.pin-foto img');
+      if (imagen && !imagen.getAttribute('src')) imagen.src = imagen.dataset.src;
+    });
     const contenido = document.createElement('div');
     const titulo = document.createElement('strong'); titulo.textContent = foto.title;
     const lugar = document.createElement('p'); lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ');
