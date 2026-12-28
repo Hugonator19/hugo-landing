@@ -82,6 +82,26 @@ function pintarMapa() {
       '<span class="pin-bolita" aria-hidden="true"></span><span class="pin-aguja" aria-hidden="true"></span></span>';
     const icono = L.divIcon({ className: 'pin-recuerdo-contenedor', html, iconSize: [116,112], iconAnchor: [58,105], popupAnchor: [0,-100] });
     const marcador = L.marker([lat, lng], { icon: icono, riseOnHover: true }).addTo(mapa);
+    const imagenMiniatura = marcador.getElement()?.querySelector('.pin-foto img');
+    const ajustarMiniatura = () => {
+      if (!imagenMiniatura?.naturalWidth || !imagenMiniatura?.naturalHeight) return;
+      const marco = imagenMiniatura.closest('.pin-foto');
+      if (imagenMiniatura.naturalHeight > imagenMiniatura.naturalWidth) {
+        const altoInterior = 84;
+        const anchoExterior = altoInterior * (imagenMiniatura.naturalWidth / imagenMiniatura.naturalHeight) + 12;
+        marco.classList.add('pin-foto--vertical');
+        marco.style.width = anchoExterior + 'px';
+        marco.style.left = (58 - anchoExterior / 2) + 'px';
+      } else {
+        marco.classList.remove('pin-foto--vertical');
+        marco.style.width = '';
+        marco.style.left = '';
+      }
+    };
+    if (imagenMiniatura) {
+      imagenMiniatura.addEventListener('load', ajustarMiniatura);
+      if (imagenMiniatura.complete) ajustarMiniatura();
+    }
     marcador.on('mouseover', () => {
       const imagen = marcador.getElement()?.querySelector('.pin-foto img');
       if (imagen && !imagen.getAttribute('src')) imagen.src = imagen.dataset.src;
