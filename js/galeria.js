@@ -12,6 +12,7 @@ let mapa = null;
 let fotos = [];
 let usuario = null;
 let esAdministrador = false;
+let capasGaleria = [];
 
 function urlFoto(path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -30,33 +31,41 @@ function crearMapa() {
   }).addTo(mapa);
 }
 
+function escaparHTML(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[caracter]);
+}
+
 function pintarMapa() {
   crearMapa();
   if (!mapa) return;
-  mapa.eachLayer(layer => {
-    if (layer instanceof L.Marker) mapa.removeLayer(layer);
-  });
+  capasGaleria.forEach(capa => mapa.removeLayer(capa));
+  capasGaleria = [];
   const vacio = $('#mapa-vacio');
-  fotos.forEach(foto => {
-    const lat = Number(foto.latitude);
-    const lng = Number(foto.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-    const marcador = L.marker([lat, lng]).addTo(mapa);
+  const puntos = fotos.map(foto => ({ foto, lat: Number(foto.latitude), lng: Number(foto.longitude) }))
+    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  if (puntos.length > 1) {
+    const hilo = L.polyline(puntos.map(p => [p.lat, p.lng]), {
+      color: '#d94f83', weight: 3, opacity: .9, dashArray: '2 9',
+      lineCap: 'round', lineJoin: 'round', interactive: false
+    }).addTo(mapa);
+    capasGaleria.push(hilo);
+  }
+  puntos.forEach(({ foto, lat, lng }) => {
+    const imagenUrl = urlFoto(foto.storage_path);
+    const safe = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const html = '<span class="pin-recuerdo" aria-label="' + safe(foto.title) + '">' +
+      '<span class="pin-foto"><img src="' + imagenUrl + '" alt="' + safe(foto.alt_text || foto.title) + '" loading="lazy"></span>' +
+      '<span class="pin-bolita" aria-hidden="true"></span><span class="pin-aguja" aria-hidden="true"></span></span>';
+    const icono = L.divIcon({ className: 'pin-recuerdo-contenedor', html, iconSize: [116,112], iconAnchor: [58,105], popupAnchor: [0,-100] });
+    const marcador = L.marker([lat, lng], { icon: icono, riseOnHover: true }).addTo(mapa);
     const contenido = document.createElement('div');
-    const titulo = document.createElement('strong');
-    titulo.textContent = foto.title;
-    const lugar = document.createElement('p');
-    lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ');
-    contenido.append(titulo, lugar);
-    if (foto.is_published) {
-      const imagen = document.createElement('img');
-      imagen.src = urlFoto(foto.storage_path);
-      imagen.alt = foto.alt_text || foto.title;
-      imagen.loading = 'lazy';
-      imagen.style.cssText = 'display:block;width:190px;max-height:130px;object-fit:cover;border-radius:8px;margin-top:8px';
-      contenido.append(imagen);
-    }
-    marcador.bindPopup(contenido);
+    const titulo = document.createElement('strong'); titulo.textContent = foto.title;
+    const lugar = document.createElement('p'); lugar.textContent = [foto.city, foto.country].filter(Boolean).join(', ');
+    const imagen = document.createElement('img'); imagen.src = imagenUrl; imagen.alt = foto.alt_text || foto.title; imagen.loading = 'lazy';
+    imagen.style.cssText = 'display:block;width:190px;max-height:130px;object-fit:cover;border-radius:8px;margin-top:8px';
+    contenido.append(titulo, lugar, imagen); marcador.bindPopup(contenido); capasGaleria.push(marcador);
   });
   if (vacio) vacio.hidden = fotos.some(f => f.is_published);
   requestAnimationFrame(() => mapa.invalidateSize());
@@ -269,12 +278,10 @@ async function cerrarSesion() {
   if (error) return mensaje(error.message, true);
   usuario = null;
   esAdministrador = false;
-  fotos = [];
-  pintarMapa();
-  renderLista();
   limpiarFormulario();
   renderPanel();
-  mensaje('Sesión cerrada.');
+  await cargarFotos();
+  mensaje('Sesión cerrada. La galería pública sigue visible.');
 }
 
 async function iniciar() {
@@ -303,9 +310,9 @@ async function iniciar() {
     if (!usuario) {
       esAdministrador = false;
       renderPanel();
-      fotos = [];
-      pintarMapa();
-      renderLista();
+      setTimeout(async () => {
+        try { await cargarFotos(); } catch (err) { mensaje(err.message, true); }
+      }, 0);
       return;
     }
     setTimeout(async () => {
