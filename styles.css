@@ -158,6 +158,8 @@ input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;bac
 .pin-recuerdo{position:relative;display:block;width:116px;height:112px;filter:drop-shadow(0 4px 5px #10102055)}
 .pin-foto{position:absolute;z-index:4;left:8px;top:13px;width:100px;height:76px;padding:4px;background:#fff;border:2px solid #fff;border-radius:10px;box-shadow:0 3px 9px #10102045;overflow:hidden;opacity:0;transform:translateY(8px) scale(.92);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
 .pin-foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.pin-foto--vertical{top:3px;height:96px;box-sizing:border-box}
+.pin-foto--vertical img{object-fit:contain}
 .pin-recuerdo--destacado .pin-foto,.pin-recuerdo:hover .pin-foto{opacity:1;transform:translateY(0) scale(1)}
 .pin-bolita{position:absolute;z-index:3;left:51px;top:0;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 32% 27%,#fff 0 8%,#ff9ab4 18%,#e83f75 62%,#9e1746 100%);border:1px solid #9e1746;box-shadow:0 1px 3px #1118}
 .pin-aguja{position:absolute;z-index:2;left:57px;top:17px;width:3px;height:90px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#777,#f7f7f7 45%,#666);transform:rotate(8deg);transform-origin:top center}
